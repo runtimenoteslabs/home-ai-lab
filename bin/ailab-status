@@ -305,20 +305,35 @@ def model_dirs():
             "name": name, "path": d, "gib": size / 2**30, "arch": arch,
             "draft": "dflash" in arch.lower() or "dflash" in name.lower() or "draft" in arch.lower(),
             "quant": (cfg.get("quantization_config") or {}).get("quant_method", "-"),
-            "ctx": tc.get("max_position_embeddings") or cfg.get("max_position_embeddings"),
+            # Inkling keeps its limit in text_config.model_max_length, not max_position_embeddings
+            "ctx": (tc.get("max_position_embeddings") or tc.get("model_max_length")
+                    or cfg.get("max_position_embeddings")),
             "rev": rev,
         })
     return res
 
 
-def latest_bench(model):
+NO_DRAFT = re.compile(r"no.?spec|no speculative|no draft", re.I)
+
+
+def latest_bench(model, with_draft):
+    """Newest ailab-bench speed result for this model, run the same way (draft on/off) as the server now.
+
+    The results folder also holds ailab-evals task-suite files (no "single" section, no code_tps), and
+    runs under load ("busy" in the label); both are skipped. Old results don't record the draft setting,
+    so a run counts as draft-less when its label or notes say so (e.g. inkling-nospec)."""
     best = None
     for f in glob.glob(os.path.join(BENCH_DIR, "*.json")):
         try:
             r = json.load(open(f))
         except (OSError, json.JSONDecodeError):
             continue
-        if r.get("model") != model or "busy" in r.get("label", ""):
+        if not isinstance(r, dict) or "single" not in r or "code_tps" not in (r.get("summary") or {}):
+            continue
+        label = r.get("label") or ""
+        if r.get("model") != model or "busy" in label:
+            continue
+        if bool(NO_DRAFT.search(label + " " + (r.get("notes") or ""))) == with_draft:
             continue
         if best is None or os.path.getmtime(f) > best[0]:
             best = (os.path.getmtime(f), r)
@@ -574,7 +589,7 @@ def report(args, cache):
                 stats.append(yellow(f"{fmt_n(pre)} preemptions (KV cache full)"))
             if stats:
                 print("    " + dim("             ") + dim("  ·  ").join(stats))
-        b = latest_bench(served)
+        b = latest_bench(served, bool(spec.get("model") or spec.get("method")))
         if b:
             sm = b.get("summary", {})
             print("    " + dim(f"benchmark {b.get('label')} ({b.get('started', '')[:16]}): ") +

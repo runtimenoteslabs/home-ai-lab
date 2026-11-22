@@ -1,6 +1,6 @@
 # home-ai-lab
 
-Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar) and keep it running without anyone at the box. The setup and its measurements are in [Building a home AI lab on NVIDIA GB10: setup, fail-safes and benchmarks](https://runtimenotes.com/blog/building-a-home-ai-lab-on-nvidia-gb10/).
+Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar) and keep it running without anyone at the box. The setup and its measurements are in [Building a home AI lab on NVIDIA GB10: setup, fail-safes and benchmarks](https://runtimenotes.com/blog/building-a-home-ai-lab-on-nvidia-gb10/). Inkling 2 Mini as the second model, with its task suite, is in [Taking Inkling 2 Mini for a spin on NVIDIA GB10](https://runtimenotes.com/blog/inkling-2-mini-on-nvidia-gb10/).
 
 ## Tested on
 
@@ -8,8 +8,8 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 |---|---|
 | Hardware | MSI EdgeXpert MS-C931 (NVIDIA GB10) |
 | OS | NVIDIA DGX OS |
-| vLLM | 0.31 in `nvcr.io/nvidia/vllm:26.10.pre1-py3` |
-| Models | Qwen3.8-27B NVFP4 with a DFlash2 draft model, Qwen3.6-35B-A3B NVFP4 |
+| vLLM | 0.31 in `nvcr.io/nvidia/vllm:26.10.pre1-py3`; vLLM's Inkling image for Inkling 2 Mini, pinned by digest in its scripts |
+| Models | Qwen3.8-27B NVFP4 with a DFlash2 draft model, Qwen3.6-35B-A3B NVFP4, Inkling 2 Mini with its DSpark draft |
 | Chat | Open WebUI v0.13.3 |
 | Remote access | Tailscale |
 
@@ -33,6 +33,9 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | [`safety/ailab-vllm.service`](safety/ailab-vllm.service) | Runs Qwen3.8-27B under systemd |
 | [`safety/ailab-vllm-qwen36.service`](safety/ailab-vllm-qwen36.service) | Runs Qwen3.6-35B-A3B under systemd, after Qwen3.8-27B is serving |
 | [`safety/install-two-models.sh`](safety/install-two-models.sh) | Adds the Qwen3.6-35B-A3B service. `--undo` goes back to Qwen3.8-27B alone. |
+| [`vllm/inkling-2-mini.sh`](vllm/inkling-2-mini.sh) | Starts Inkling 2 Mini in vLLM |
+| [`safety/ailab-vllm-inkling.service`](safety/ailab-vllm-inkling.service) | Runs Inkling 2 Mini under systemd, after Qwen3.8-27B is serving |
+| [`safety/install-inkling.sh`](safety/install-inkling.sh) | Replaces Qwen3.6-35B-A3B with Inkling 2 Mini as the second model. `--undo` switches back. |
 | [`open-webui/run.sh`](open-webui/run.sh) | Starts Open WebUI |
 
 ### Monitoring
@@ -46,10 +49,13 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | File | What it does |
 |---|---|
 | [`bench/ailab-bench.py`](bench/ailab-bench.py) | Measures decode speed, time to first token, concurrent requests and tool calls |
+| [`bench/ailab-evals.py`](bench/ailab-evals.py) | Scores a model on 26 tasks: code, bug fixes, maths, instructions, tool choice, repository work, long context and images. Model-written code runs in a container without network access. `--selftest` checks the reference answers. |
+| [`bench/bytes-per-token.py`](bench/bytes-per-token.py) | Works out the weight bytes Inkling 2 Mini reads per token and the decode speed that allows |
 | [`bench/g-run.sh`](bench/g-run.sh) | Starts a test model and benchmarks it |
 | [`bench/run-qwen38.sh`](bench/run-qwen38.sh) | Test container for Qwen3.8-27B |
 | [`bench/run-qwen36.sh`](bench/run-qwen36.sh) | Test container for Qwen3.6-35B-A3B |
 | [`bench/run-laguna.sh`](bench/run-laguna.sh) | Test container for Laguna S 2.1 |
+| [`bench/run-inkling.sh`](bench/run-inkling.sh) | Test container for Inkling 2 Mini, with the memory share, cache type and draft as options |
 
 ## How the fail-safes work
 
@@ -116,6 +122,7 @@ Download each model to `~/models` at the revision these scripts were tested with
 | `Qwen3.6-35B-A3B-NVFP4` | [unsloth/Qwen3.6-35B-A3B-NVFP4](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-NVFP4) | `739af1e7aac320af1682ed1e0cce369af4c5265d` |
 | `Laguna-S-2.1-NVFP4` | [poolside/Laguna-S-2.1-NVFP4](https://huggingface.co/poolside/Laguna-S-2.1-NVFP4) | `826aacdf6d8b2699d4e367def6f17c83b06044c2` |
 | `Laguna-S-2.1-DFlash-NVFP4` | [poolside/Laguna-S-2.1-DFlash-NVFP4](https://huggingface.co/poolside/Laguna-S-2.1-DFlash-NVFP4) | `b3b5921a900b9e0a1e27e50bdaeb480692a6d19b` |
+| `Inkling-2-Mini` | [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | `ed40e7da625f594fc9c4990f5f66be24873c22d7` |
 
 For example:
 
@@ -138,6 +145,12 @@ ln -s ~/ailab/bin/ailab-status ~/.local/bin/ailab-status
 
 Both models are serving about ten minutes later.
 
+To run Inkling 2 Mini as the second model instead of Qwen3.6-35B-A3B, run its installer after the others. `--undo` switches back.
+
+```bash
+sudo bash ~/ailab/safety/install-inkling.sh
+```
+
 To run `ssh <host> ailab-status` from another machine, add `~/.local/bin` to `PATH` at the top of `~/.bashrc`. Ubuntu's `~/.bashrc` returns early for non-interactive shells.
 
 ## Settings to measure on your box
@@ -146,9 +159,10 @@ These values were measured on one box running these two models. Before you rely 
 
 | Setting | File | Value |
 |---|---|---|
-| Memory share | `MEM` in [`vllm/`](vllm) scripts | 0.34 and 0.31 |
+| Memory share | `MEM` in [`vllm/`](vllm) scripts | 0.34 and 0.31, or 0.36 for Inkling 2 Mini |
+| KV cache type | `--kv-cache-dtype` in [`vllm/inkling-2-mini.sh`](vllm/inkling-2-mini.sh) | FP8. At 0.31 Inkling 2 Mini doesn't fit 131k with either cache type. |
 | Context length | `MAXLEN` in [`vllm/`](vllm) scripts | 131,072 tokens |
-| Start check | [`vllm-precheck.sh`](safety/vllm-precheck.sh) arguments in the model units | 65 GiB and 62 GiB |
+| Start check | [`vllm-precheck.sh`](safety/vllm-precheck.sh) arguments in the model units | 65 GiB and 62 GiB, also 62 GiB for Inkling 2 Mini |
 | Watchdog thresholds | `MIN_AVAIL_GIB`, `WARN_AVAIL_GIB` and `DEBOUNCE` in [`safety/ailab-memwatch`](safety/ailab-memwatch) | 6 GiB, 15 GiB and 5 seconds |
 | Benchmark guard | [`bench/g-run.sh`](bench/g-run.sh) | 15 GiB |
 
@@ -163,6 +177,8 @@ These values were measured on one box running these two models. Before you rely 
 | Stop both models | `sudo systemctl stop ailab-vllm-qwen36 ailab-vllm` |
 | Start both models | `sudo systemctl start ailab-vllm ailab-vllm-qwen36` |
 | Clear an emergency stop | `sudo rm /run/ailab-memwatch.emergency`, then start both models |
+
+With Inkling 2 Mini as the second model, use `ailab-vllm-inkling` and `vllm-inkling` in place of `ailab-vllm-qwen36` and `vllm-qwen36`.
 
 ## License
 

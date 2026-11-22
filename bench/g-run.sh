@@ -3,6 +3,8 @@
 #   g-run.sh <label> <container> <served-model-name> <port> "<notes>" <launch command...>
 # e.g. g-run.sh qwen36-moe-b12x bench-qwen36 qwen3.6-35b-a3b 8001 "moe flashinfer_b12x" \
 #        env MEM=0.60 MOE=flashinfer_b12x ~/ailab/bench/run-qwen36.sh
+# BENCH_EXTRA (JSON) is merged into every benchmark request, e.g. for a model whose reasoning can't be
+# switched off: BENCH_EXTRA='{"chat_template_kwargs":{"reasoning_effort":"none"}}'
 set -uo pipefail
 LABEL=$1 NAME=$2 SERVED=$3 PORT=$4 NOTES=$5; shift 5
 B="$HOME/ailab/bench"
@@ -27,7 +29,8 @@ done
 ready=$(( $(date +%s) - t0 ))
 log "ready after ${ready}s; lowest MemAvailable during startup ${min} GiB; now $(avail_gib) GiB"
 docker logs "$NAME" 2>&1 | grep -E "Model loading took|Available KV cache memory|GPU KV cache size|NvFp4 MoE backend|no kernel for this linear" | sed 's/^(EngineCore[^)]*) //' | cut -c1-200 | sort -u
-python3 "$B/ailab-bench.py" --label "$LABEL" --base-url "$URL/v1" --model "$SERVED" \
+BX="${BENCH_EXTRA:-}"; [ -n "$BX" ] || BX='{}'   # JSON merged into every bench request
+python3 "$B/ailab-bench.py" --label "$LABEL" --base-url "$URL/v1" --model "$SERVED" --extra "$BX" \
   --notes "$NOTES; startup ${ready}s, startup min MemAvailable ${min} GiB"
 log "bench exit $?"
 end 0

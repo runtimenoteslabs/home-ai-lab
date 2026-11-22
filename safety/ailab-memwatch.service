@@ -6,7 +6,7 @@ Wants=docker.service
 [Service]
 Type=simple
 # services to stop on an emergency (the containers themselves are stopped by label ailab.gpu=true)
-Environment="UNITS=ailab-vllm.service ailab-vllm-qwen36.service"
+Environment="UNITS=ailab-vllm.service ailab-vllm-qwen36.service ailab-vllm-inkling.service"
 ExecStart=/usr/local/sbin/ailab-memwatch
 Restart=always
 RestartSec=5

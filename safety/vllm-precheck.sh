@@ -3,6 +3,7 @@
 #   vllm-precheck.sh <need_gib> [<other-unit>:<other-port>]
 #   ailab-vllm (Qwen3.8-27B, 0.34):       vllm-precheck.sh 65 ailab-vllm-qwen36:8001
 #   ailab-vllm-qwen36 (Qwen3.6, 0.31):    vllm-precheck.sh 62 ailab-vllm:8000
+#   ailab-vllm-inkling (Inkling, 0.36):   vllm-precheck.sh 62 ailab-vllm:8000
 # Two vLLM processes must not size their memory at the same time (each would count the other's
 # allocations), so if the other model's service is running but not serving yet, wait for it.
 set -u
