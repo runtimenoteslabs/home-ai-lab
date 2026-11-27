@@ -9,7 +9,7 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | Hardware | MSI EdgeXpert MS-C931 (NVIDIA GB10) |
 | OS | NVIDIA DGX OS |
 | vLLM | 0.31 in `nvcr.io/nvidia/vllm:26.10.pre1-py3`; vLLM's Inkling image for Inkling 2 Mini, pinned by digest in its scripts |
-| Models | Qwen3.8-27B NVFP4 with a DFlash2 draft model, Qwen3.6-35B-A3B NVFP4, Inkling 2 Mini with its DSpark draft |
+| Models | Qwen3.8-27B NVFP4 with a DFlash2 draft model, Qwen3.6-35B-A3B NVFP4, Inkling 2 Mini with the DFlash2 draft model |
 | Chat | Open WebUI v0.13.3 |
 | Remote access | Tailscale |
 
@@ -33,7 +33,8 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | [`safety/ailab-vllm.service`](safety/ailab-vllm.service) | Runs Qwen3.8-27B under systemd |
 | [`safety/ailab-vllm-qwen36.service`](safety/ailab-vllm-qwen36.service) | Runs Qwen3.6-35B-A3B under systemd, after Qwen3.8-27B is serving |
 | [`safety/install-two-models.sh`](safety/install-two-models.sh) | Adds the Qwen3.6-35B-A3B service. `--undo` goes back to Qwen3.8-27B alone. |
-| [`vllm/inkling-2-mini.sh`](vllm/inkling-2-mini.sh) | Starts Inkling 2 Mini in vLLM |
+| [`vllm/inkling-2-mini.sh`](vllm/inkling-2-mini.sh) | Starts Inkling 2 Mini in vLLM with the DFlash2 draft model and the overlays below |
+| [`vllm/overlay/`](vllm/overlay/README.md) | Builders and pinned hashes for the files mounted over vLLM's Inkling image: PR #69288, INT8 draft copies, adaptive verify width and the prefill expert GEMM |
 | [`safety/ailab-vllm-inkling.service`](safety/ailab-vllm-inkling.service) | Runs Inkling 2 Mini under systemd, after Qwen3.8-27B is serving |
 | [`safety/install-inkling.sh`](safety/install-inkling.sh) | Replaces Qwen3.6-35B-A3B with Inkling 2 Mini as the second model. `--undo` switches back. |
 | [`open-webui/run.sh`](open-webui/run.sh) | Starts Open WebUI |
@@ -56,6 +57,9 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | [`bench/run-qwen36.sh`](bench/run-qwen36.sh) | Test container for Qwen3.6-35B-A3B |
 | [`bench/run-laguna.sh`](bench/run-laguna.sh) | Test container for Laguna S 2.1 |
 | [`bench/run-inkling.sh`](bench/run-inkling.sh) | Test container for Inkling 2 Mini, with the memory share, cache type and draft as options |
+| [`bench/prefill32k.py`](bench/prefill32k.py) | Prefill speed and time to first token for a ~32K-token prompt, median of 3 after a warm-up |
+| [`bench/spark-method.py`](bench/spark-method.py) | sparkDash's decode and prefill method, reimplemented as a plain client (sparkDash itself isn't needed) |
+| [`bench/mb_expert_gemm.py`](bench/mb_expert_gemm.py) | Launch-configuration sweep of Inkling's prefill expert GEMM at one chunk's real shape, with a bit-for-bit output check |
 
 ## How the fail-safes work
 
