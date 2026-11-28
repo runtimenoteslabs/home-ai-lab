@@ -60,6 +60,7 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | [`bench/prefill32k.py`](bench/prefill32k.py) | Prefill speed and time to first token for a ~32K-token prompt, median of 3 after a warm-up |
 | [`bench/spark-method.py`](bench/spark-method.py) | sparkDash's decode and prefill method, reimplemented as a plain client (sparkDash itself isn't needed) |
 | [`bench/mb_expert_gemm.py`](bench/mb_expert_gemm.py) | Launch-configuration sweep of Inkling's prefill expert GEMM at one chunk's real shape, with a bit-for-bit output check |
+| [`bench/kauth.py`](bench/kauth.py) | Runs knapcio's standard-library bench scripts unchanged, adding the API key header they don't send |
 
 ## How the fail-safes work
 

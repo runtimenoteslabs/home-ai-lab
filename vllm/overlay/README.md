@@ -30,3 +30,27 @@ sha256sum moe_sm120.py
 The environment switches the script sets: `AILAB_DFLASH2_Q8=1` (INT8 draft copies), `AILAB_B=1` with `AILAB_B_THETA0=0.3` and `AILAB_B_THETA1=0.1` (verify-width thresholds at temperature 0 and for sampled requests). With a switch off, the matching file behaves like the stock one.
 
 The launch script reads these files from fixed folders under `~/ailab/vllm/overlay/` (its `OVL`, `PR69288`, `Q8DF`, `BPOL` and `PFG` variables) and checks each hash before `docker run`.
+
+## Measured with knapcio's harness
+
+knapcio's [same-harness comparison](https://github.com/knapcio/inkling-2-mini-spark-bench) runs public Inkling 2 Mini recipes through one set of scripts. I ran its speed steps against this recipe on my GB10 on 28 Nov 2026. These are single runs on my box, not his: my GPU clock isn't capped (his boxes cap at 2,200 MHz), and Inkling runs at 0.36 beside an idle Qwen3.8-27B.
+
+| Test (his settings) | tok/s |
+|---|---:|
+| speedbench full, c1, reasoning effort low: all 73 prompts / prose / code | 66.1 / 60.1 / 74.0 |
+| Thinking load, effort high: c1 median per request / c8 aggregate / c24 aggregate | 76.5 / 258.8 / 473.4 |
+| Decode table, effort none, prose: c1 per stream / c8 aggregate / c24 aggregate | 61.2 / 201.7 / 367.9 |
+| Decode table, effort none, code: c1 per stream / c8 aggregate / c24 aggregate | 62.3 / 199.2 / 385.9 |
+
+By his rules this recipe is lossy, because the KV cache is FP8. The target weights are the official checkpoint, and speculative decoding and the overlays are exact: in my tests none of them changed greedy outputs.
+
+The commands, against a running server (`HOST` and the API key are yours):
+
+```bash
+# speedbench e95a638 (github.com/knapcio/speedbench), run from its checkout
+OPENAI_API_KEY=... python3 -m speedbench run --url http://HOST:8001 --model inkling-2-mini --mode full --metrics --out speedbench.json
+# think_load.py and decode_table.py from inkling-2-mini-spark-bench 0ba283c4 send no API key; ../../bench/kauth.py adds the header
+VLLM_API_KEY=... python3 -I kauth.py think_load.py --url http://HOST:8001 --model inkling-2-mini --concurrency 24 --requests 48 --max-tokens 4096
+VLLM_API_KEY=... python3 -I kauth.py decode_table.py --url http://HOST:8001 --model inkling-2-mini \
+  --prompts speedbench/prompts/speedbench-v1.json --types prose,code --conc 1,8,24
+```

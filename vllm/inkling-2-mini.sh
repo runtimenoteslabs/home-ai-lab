@@ -2,7 +2,8 @@
 # Inkling 2 Mini (thinkingmachines/Inkling-2-Mini, revision ed40e7da625f, NVFP4 + MXFP8 checkpoint) on vLLM's
 # Inkling image, pinned by digest (NVIDIA's 26.10 image can't load its looped layers), with the
 # incoai/Inkling-2-Mini-DFlash2 draft model. The second model beside Qwen3.8-27B on port 8001 (see install-inkling.sh).
-#   - 0.36 with an FP8 KV cache holds 1.85 full 131k requests beside Qwen3.8-27B at 0.34.
+#   - 0.36 with an FP8 KV cache holds 1.76 full 131k requests beside Qwen3.8-27B at 0.34, and serves up to
+#     24 requests at once (--max-num-seqs 24; 8 before 28 Nov 2026, which held 1.83).
 #   - Eight files are mounted read-only over the image and checked by SHA-256 before start: tonyd2wild's DFlash2
 #     patches, vLLM PR #69288, INT8 draft-only weight copies (with sxuff's gemv_q8), adaptive verify width and a
 #     faster prefill expert-GEMM launch configuration. vllm/overlay/README.md has their sources and how to build them.
@@ -113,7 +114,7 @@ docker run -d \
     --tensor-parallel-size 1 \
     --gpu-memory-utilization "$MEM" \
     --max-model-len "$MAXLEN" \
-    --max-num-seqs 8 \
+    --max-num-seqs 24 \
     --max-num-batched-tokens 4096 \
     --kv-cache-dtype fp8 \
     --safetensors-load-strategy eager \
