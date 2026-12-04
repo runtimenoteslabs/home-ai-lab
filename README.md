@@ -34,7 +34,7 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | [`safety/ailab-vllm-qwen36.service`](safety/ailab-vllm-qwen36.service) | Runs Qwen3.6-35B-A3B under systemd, after Qwen3.8-27B is serving |
 | [`safety/install-two-models.sh`](safety/install-two-models.sh) | Adds the Qwen3.6-35B-A3B service. `--undo` goes back to Qwen3.8-27B alone. |
 | [`vllm/inkling-2-mini.sh`](vllm/inkling-2-mini.sh) | Starts Inkling 2 Mini in vLLM with the DFlash2 draft model and the overlays below |
-| [`vllm/overlay/`](vllm/overlay/README.md) | Builders and pinned hashes for the files mounted over vLLM's Inkling image: PR #69288, INT8 draft copies, adaptive verify width and the prefill expert GEMM |
+| [`vllm/overlay/`](vllm/overlay/README.md) | Builders and pinned hashes for the files mounted over vLLM's Inkling image: PR #69288, INT8 draft copies, adaptive verify width, the prefill expert GEMM, 12-bit coded BF16 GEMVs (pico) and the certified greedy LM head |
 | [`safety/ailab-vllm-inkling.service`](safety/ailab-vllm-inkling.service) | Runs Inkling 2 Mini under systemd, after Qwen3.8-27B is serving |
 | [`safety/install-inkling.sh`](safety/install-inkling.sh) | Replaces Qwen3.6-35B-A3B with Inkling 2 Mini as the second model. `--undo` switches back. |
 | [`open-webui/run.sh`](open-webui/run.sh) | Starts Open WebUI |
@@ -150,7 +150,7 @@ ln -s ~/ailab/bin/ailab-status ~/.local/bin/ailab-status
 
 Both models are serving about ten minutes later.
 
-To run Inkling 2 Mini as the second model instead of Qwen3.6-35B-A3B, run its installer after the others. `--undo` switches back.
+To run Inkling 2 Mini as the second model instead of Qwen3.6-35B-A3B, run its installer after the others. `--undo` switches back. Its launch script mounts the files in [`vllm/overlay/`](vllm/overlay/README.md), so build those first as that folder's README describes; the pico12 and certified-head files come from `./build-pico-cert.sh`.
 
 ```bash
 sudo bash ~/ailab/safety/install-inkling.sh

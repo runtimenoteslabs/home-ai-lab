@@ -2,11 +2,13 @@
 # Inkling 2 Mini (thinkingmachines/Inkling-2-Mini, revision ed40e7da625f, NVFP4 + MXFP8 checkpoint) on vLLM's
 # Inkling image, pinned by digest (NVIDIA's 26.10 image can't load its looped layers), with the
 # incoai/Inkling-2-Mini-DFlash2 draft model. The second model beside Qwen3.8-27B on port 8001 (see install-inkling.sh).
-#   - 0.36 with an FP8 KV cache holds 1.76 full 131k requests beside Qwen3.8-27B at 0.34, and serves up to
-#     24 requests at once (--max-num-seqs 24; 8 before 28 Nov 2026, which held 1.83).
-#   - Eight files are mounted read-only over the image and checked by SHA-256 before start: tonyd2wild's DFlash2
-#     patches, vLLM PR #69288, INT8 draft-only weight copies (with sxuff's gemv_q8), adaptive verify width and a
-#     faster prefill expert-GEMM launch configuration. vllm/overlay/README.md has their sources and how to build them.
+#   - 0.36 with an FP8 KV cache holds 1.42 to 1.56 full 131k requests beside Qwen3.8-27B at 0.34 (the pool varies a
+#     little with each start), and serves up to 24 requests at once (--max-num-seqs 24).
+#   - Eleven files and two folders of compiled extensions are mounted read-only over the image and checked by SHA-256
+#     before start: tonyd2wild's DFlash2 patches, vLLM PR #69288, INT8 draft-only weight copies (with sxuff's
+#     gemv_q8), adaptive verify width, a faster prefill expert-GEMM launch configuration, 12-bit coded BF16 GEMVs
+#     (Andy Shu's pico, as packaged by knapcio) and knapcio's certified greedy LM head.
+#     vllm/overlay/README.md has their sources and how to build them.
 #   - Draft sampling is probabilistic. vLLM's default (greedy) treats each drafted token as certain, so sampled
 #     requests accept fewer drafts. Both are exact.
 #   - Reasoning effort defaults to medium here. The model's own default is high, which scored no higher
@@ -64,9 +66,9 @@ OVL_ARGS+=(--mount "type=bind,src=$Q8DF/qwen3_dflash2.py,dst=$VL/model_executor/
           --mount "type=bind,src=$Q8DF/inkling_gemv_q8.py,dst=$VL/model_executor/models/inkling_gemv_q8.py,readonly"
           -e AILAB_DFLASH2_Q8=1)
 
-# Adaptive verify width: our model_runner.py, pinned
-BPOL="$HOME/ailab/vllm/overlay/ailab-bpolicy/model_runner.py"
-[[ "$(sha256sum "$BPOL" | cut -d" " -f1)" == "b775fde6735f1ceb058b26b42495d3effd2929362d204965a4b07d1ef9b70f62" ]] || { echo "adaptive verify width model_runner.py changed" >&2; exit 1; }
+# Adaptive verify width: our model_runner.py plus the certified head's hook (overlay/build-pico-cert.sh), pinned
+BPOL="$HOME/ailab/vllm/overlay/ailab-cert/model_runner.py"
+[[ "$(sha256sum "$BPOL" | cut -d" " -f1)" == "aacc61a523e71dd9059aa9081e9fa33fa67153b12583dc69d22e7a2e1d3a0b28" ]] || { echo "adaptive verify width + cert model_runner.py changed" >&2; exit 1; }
 OVL_ARGS+=(--mount "type=bind,src=$BPOL,dst=$VL/v1/worker/gpu/model_runner.py,readonly"
           -e AILAB_B=1 -e AILAB_B_THETA0=0.3 -e AILAB_B_THETA1=0.1)
 
@@ -74,6 +76,32 @@ OVL_ARGS+=(--mount "type=bind,src=$BPOL,dst=$VL/v1/worker/gpu/model_runner.py,re
 PFG="$HOME/ailab/vllm/overlay/ailab-prefill-gemm/moe_sm120.py"
 [[ "$(sha256sum "$PFG" | cut -d" " -f1)" == "9de5b0f13e6174ff1449730eda2a8ddfcc01712f9501882faa13c073370e86f4" ]] || { echo "ailab prefill GEMM overlay changed" >&2; exit 1; }
 OVL_ARGS+=(--mount "type=bind,src=$PFG,dst=$VL/models/inkling2/nvidia/ops/moe_sm120.py,readonly")
+
+# pico12: Inkling's qkvr / wo_ud / LM-head GEMVs at 1-16 rows on exactly coded 12-bit BF16 weights (pico by Andy Shu,
+# MIT, as packaged by knapcio, MIT). Same weight bits, ~0.77 of the bytes, a different FP32 summation order.
+# Certified greedy LM head (knapcio's inkling_cert, MIT): on verify steps where every request is greedy, a 6-bit
+# screening copy of the head bounds every logit and pico's exact GEMV runs only where the argmax can be; same token as
+# the full head. Sampled requests are untouched. Both built by overlay/build-pico-cert.sh; the cert model.py installs
+# both. The Python files are pinned here; the .so files are checked against the SHA256SUMS written at build time,
+# because nvcc builds aren't byte-reproducible.
+PICO12_DIR="$HOME/ailab/vllm/overlay/ailab-pico12"
+CERT_DIR="$HOME/ailab/vllm/overlay/ailab-cert"
+PINS=("$PICO12_DIR:ailab_pico12.py:models/inkling2/nvidia/ops/ailab_pico12.py:c929dac241c692a8439711f8378042383a9e0f13fadb6164cd23c898cc6f6fbc"
+      "$CERT_DIR:ailab_cert.py:models/inkling2/nvidia/ops/ailab_cert.py:83a84f3e352669ea98d6f749c4c07e07a3e041b141ea5562870312eb377a2146"
+      "$CERT_DIR:model.py:models/inkling2/nvidia/model.py:50835c9c5ff4c842069b41ca88aff614589ebe5a0bb27ac205e9f81f60ee9b15")
+for entry in "${PINS[@]}"; do
+  IFS=: read -r d f dst want <<<"$entry"
+  got=$(sha256sum "$d/$f" | cut -d" " -f1)
+  [[ "$got" == "$want" ]] || { echo "overlay $d/$f changed: $got != $want" >&2; exit 1; }
+  OVL_ARGS+=(--mount "type=bind,src=$d/$f,dst=$VL/$dst,readonly")
+done
+for d in "$PICO12_DIR/so" "$CERT_DIR/so"; do
+  (cd "$d" && sha256sum --quiet -c SHA256SUMS) || { echo "$d changed since build-pico-cert.sh" >&2; exit 1; }
+done
+OVL_ARGS+=(--mount "type=bind,src=$PICO12_DIR/so,dst=/opt/ailab-pico12,readonly"
+          -e AILAB_PICO12=dense,lmhead -e AILAB_PICO12_SO_DIR=/opt/ailab-pico12 -e AILAB_PICO12_PDL=0
+          --mount "type=bind,src=$CERT_DIR/so,dst=/opt/ailab-cert,readonly"
+          -e AILAB_CERT_HEAD=1 -e AILAB_CERT_SO_DIR=/opt/ailab-cert -e AILAB_CERT_LOG_EVERY=20000 -e AILAB_CERT_DEAD=anchor)
 
 # keep the previous run's log before removing its container (crash post-mortems)
 if docker inspect "$NAME" >/dev/null 2>&1; then
