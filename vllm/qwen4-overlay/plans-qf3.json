@@ -1,0 +1,238 @@
+{
+ "12288x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 64,
+   "outputs_per_block": 1,
+   "k_unroll": 2,
+   "vector_width": 4,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 1,
+   "k_unroll": 4,
+   "vector_width": 4,
+   "static_k": 2048
+  }
+ },
+ "248320x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 256,
+   "outputs_per_block": 2,
+   "k_unroll": 4,
+   "vector_width": 8,
+   "static_k": null
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 128,
+   "outputs_per_block": 2,
+   "k_unroll": 4,
+   "vector_width": 8,
+   "static_k": null
+  }
+ },
+ "2048x4096": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 256,
+   "outputs_per_block": 4,
+   "k_unroll": 2,
+   "vector_width": 8,
+   "static_k": 4096
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 4,
+   "k_unroll": 4,
+   "vector_width": 4,
+   "static_k": 4096
+  }
+ },
+ "9856x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 128,
+   "outputs_per_block": 1,
+   "k_unroll": 2,
+   "vector_width": 4,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 1,
+   "k_unroll": 2,
+   "vector_width": 8,
+   "static_k": 2048
+  }
+ },
+ "272x8192": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 256,
+   "outputs_per_block": 1,
+   "k_unroll": 2,
+   "vector_width": 4,
+   "static_k": 8192
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 128,
+   "outputs_per_block": 2,
+   "k_unroll": 4,
+   "vector_width": 8,
+   "static_k": 8192
+  }
+ },
+ "8192x256": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 64,
+   "outputs_per_block": 4,
+   "k_unroll": 2,
+   "vector_width": 4,
+   "static_k": null
+  }
+ },
+ "1024x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 128,
+   "outputs_per_block": 2,
+   "k_unroll": 1,
+   "vector_width": 4,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 2,
+   "k_unroll": 4,
+   "vector_width": 4,
+   "static_k": null
+  }
+ },
+ "2048x512": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 64,
+   "outputs_per_block": 2,
+   "k_unroll": 2,
+   "vector_width": 8,
+   "static_k": null
+  }
+ },
+ "256x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 256,
+   "outputs_per_block": 1,
+   "k_unroll": 1,
+   "vector_width": 4,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 1,
+   "k_unroll": 4,
+   "vector_width": 4,
+   "static_k": 2048
+  }
+ },
+ "10240x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 128,
+   "outputs_per_block": 1,
+   "k_unroll": 1,
+   "vector_width": 4,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 1,
+   "k_unroll": 4,
+   "vector_width": 8,
+   "static_k": 2048
+  }
+ },
+ "64x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 128,
+   "outputs_per_block": 4,
+   "k_unroll": 4,
+   "vector_width": 8,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 128,
+   "outputs_per_block": 2,
+   "k_unroll": 1,
+   "vector_width": 4,
+   "static_k": 2048
+  }
+ },
+ "256x8192": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 256,
+   "outputs_per_block": 1,
+   "k_unroll": 1,
+   "vector_width": 4,
+   "static_k": 8192
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 128,
+   "outputs_per_block": 2,
+   "k_unroll": 2,
+   "vector_width": 8,
+   "static_k": 8192
+  }
+ },
+ "1x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 128,
+   "outputs_per_block": 1,
+   "k_unroll": 1,
+   "vector_width": 8,
+   "static_k": 2048
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 128,
+   "outputs_per_block": 1,
+   "k_unroll": 4,
+   "vector_width": 8,
+   "static_k": 2048
+  }
+ },
+ "2048x2048": {
+  "2": {
+   "num_rows": 2,
+   "block_size": 64,
+   "outputs_per_block": 4,
+   "k_unroll": 2,
+   "vector_width": 8,
+   "static_k": null
+  },
+  "8": {
+   "num_rows": 8,
+   "block_size": 64,
+   "outputs_per_block": 2,
+   "k_unroll": 2,
+   "vector_width": 8,
+   "static_k": null
+  }
+ }
+}
