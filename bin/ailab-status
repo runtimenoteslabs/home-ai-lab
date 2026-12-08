@@ -117,7 +117,7 @@ def uptime_s():
 
 
 def docker_time(s):
-    """Docker's 'YYYY-MM-DDTHH:MM:SS.nnnnnnnnnZ' -> epoch seconds."""
+    """Docker's '2026-11-13T15:55:07.123456789Z' -> epoch seconds."""
     try:
         s = re.sub(r"\.(\d{6})\d*", r".\1", s).replace("Z", "+00:00")
         return datetime.fromisoformat(s).timestamp()
@@ -214,9 +214,16 @@ def model_units():
 
 def parse_serve(cmd):
     out = {}
-    if not cmd or "serve" not in cmd:
+    if not cmd:
         return out
-    i = cmd.index("serve")
+    # Images vary: some argv are ["vllm", "serve", model, ...], others start
+    # straight at the model path with no "serve" token (e.g. the qwen4 image).
+    if "serve" in cmd:
+        i = cmd.index("serve")
+    elif cmd[0].startswith("/") or cmd[0].startswith("~"):
+        i = -1  # model path is cmd[0]; flags follow
+    else:
+        return out
     if i + 1 < len(cmd) and not cmd[i + 1].startswith("--"):
         out["model"] = cmd[i + 1]
     j = i + 1
@@ -321,7 +328,7 @@ def latest_bench(model, with_draft):
 
     The results folder also holds ailab-evals task-suite files (no "single" section, no code_tps), and
     runs under load ("busy" in the label); both are skipped. Old results don't record the draft setting,
-    so a run counts as draft-less when its label or notes say so (e.g. inkling-nospec)."""
+    so a run counts as draft-less when its label or notes say so (e.g. gi3-inkling-nospec)."""
     best = None
     for f in glob.glob(os.path.join(BENCH_DIR, "*.json")):
         try:

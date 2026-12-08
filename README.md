@@ -63,6 +63,7 @@ Scripts that run two vLLM models on an NVIDIA GB10 machine (DGX Spark or similar
 | [`bench/spark-method.py`](bench/spark-method.py) | sparkDash's decode and prefill method, reimplemented as a plain client (sparkDash itself isn't needed) |
 | [`bench/mb_expert_gemm.py`](bench/mb_expert_gemm.py) | Launch-configuration sweep of Inkling's prefill expert GEMM at one chunk's real shape, with a bit-for-bit output check |
 | [`bench/kauth.py`](bench/kauth.py) | Runs knapcio's standard-library bench scripts unchanged, adding the API key header they don't send |
+| [`bench/qwen4-agent-adapters/`](bench/qwen4-agent-adapters/) | Qwen4-35B-A3B with and without LoRA adapters on 12 graded coding-agent jobs, using Hermes Agent's real prompt and tools. Includes the test server, the run scripts and the per-run results |
 
 ## How the fail-safes work
 
